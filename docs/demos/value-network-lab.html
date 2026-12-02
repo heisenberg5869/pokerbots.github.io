@@ -1,72 +1,49 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Module 09 — Value Network Lab</title>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Value Network Lab · Module 09</title>
+<link rel="stylesheet" href="assets/lab.css"><script src="assets/lab.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#101820;--panel:#182630;--line:#314854;--text:#e8f1f3;--muted:#9fb3bb;--green:#72dbb2;--gold:#f6c875;--red:#f08d83}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#203b3c,var(--bg) 55%);font:15px/1.5 system-ui,sans-serif;color:var(--text)}
-main{max-width:1000px;margin:auto;padding:32px 22px 70px}
-.card{background:linear-gradient(145deg,#1d303a,#14222b);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:16px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
-button{font:inherit;color:var(--text);background:#10202a;border:1px solid #45616c;border-radius:9px;padding:8px 11px;cursor:pointer}
-button:hover{border-color:var(--green);color:var(--green)}
-button.primary{background:#236653;border-color:#3d9a7a;color:white}
-.pill{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted)}
-.pill b{color:var(--text)}
-.metric{font-size:1.5rem;color:var(--green);font-weight:750}
-.small{color:var(--muted);font-size:.88rem}
-.callout{border-left:3px solid var(--gold);background:#f6c8750f;border-radius:0 9px 9px 0;padding:9px 12px;margin:12px 0;font-size:.9rem;color:#e6d9bd}
-.bar{height:14px;background:#0c171e;border-radius:9px;overflow:hidden;margin:6px 0}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#f08d83,#f6c875,#72dbb2);transition:width .2s}
-</style><link rel="stylesheet" href="assets/lab-navigation.css"></head><body>
-<nav class="lab-nav" aria-label="Lab navigation">
-  <a class="lab-nav__brand" href="../">pokerbots</a>
-  <a href="../labs/">All labs</a>
-  <a href="../modules/09_value_nets_search/">Read the lesson</a>
-</nav>
+html,body{overflow-x:hidden}
+#train{background:var(--ink);color:var(--bg);border-color:var(--ink)}#train:hover{background:var(--clay-d);border-color:var(--clay-d);color:#fff}
+.train-layout{display:grid;grid-template-columns:minmax(230px,.75fr) minmax(390px,1.55fr);gap:1.4rem}.control-stack label{display:grid;grid-template-columns:105px 1fr 3.8rem;gap:.55rem;align-items:center;margin:.58rem 0}.control-stack input{width:100%}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.8rem 0}.metric{padding:.75rem;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.metric small{display:block}.metric b{font:600 1.12rem var(--serif);font-variant-numeric:tabular-nums}.loss-track{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.loss-fill{height:100%;background:linear-gradient(90deg,var(--clay),var(--olive));transition:width .25s}.fit-canvas{height:330px}.probe{display:grid;grid-template-columns:1fr 1.2fr;gap:1rem;align-items:center}.probe-card{padding:1rem;border:1px solid var(--line);border-radius:16px;background:var(--bg)}.probe-card b{display:block;font:600 1.55rem var(--serif)}.states{display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:stretch}.state{padding:1rem;border:1px solid var(--line);border-radius:16px;background:var(--bg)}.state h3{margin-top:0}.state-output{font:600 1.35rem var(--serif);color:var(--clay-d)}.alias-link{display:grid;place-items:center;color:var(--muted);font-size:.8rem;text-align:center}.candidate-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.45rem;margin:.8rem 0}.candidate{padding:.6rem;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:.78rem}.candidate.chosen{border-color:var(--clay);background:color-mix(in srgb,var(--clay) 10%,var(--bg))}.candidate b{display:block;font-size:.95rem}.warning-text{color:var(--red);font-weight:600}@media(max-width:760px){.train-layout,.probe,.states{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.candidate-grid{grid-template-columns:1fr 1fr}.alias-link{min-height:2rem}.fit-canvas{height:290px}.control-stack label{grid-template-columns:90px 1fr 3.5rem}}
+</style>
+</head>
+<body data-prov="The training set, target function, gradient descent, validation metrics and search-candidate selection are deterministic and computed in your browser. This is polynomial regression used to expose value-network behavior, not a claim to be a poker-scale neural model.">
 <main>
-<div style="color:var(--green);text-transform:uppercase;letter-spacing:.13em;font-size:.78rem;font-weight:750">Pokerbots · Module 09</div>
-<h1>Value Network Lab</h1>
-<p class="small">Train a tiny value net by gradient descent on leaf targets; watch MSE drop.</p>
-<section class="card">
-<div class="row">
-  <label>Learning rate <input id="lr" type="range" min="1" max="50" value="10"> <b id="lrv">0.10</b></label>
-  <label>Steps <input id="steps" type="range" min="10" max="200" value="50"> <b id="sv">50</b></label>
-  <button id="train" class="primary">Train</button>
-  <button id="reset">Reset</button>
-  <button id="showMath">Show math</button>
-</div>
-<div id="math" class="callout" style="display:none">L=½(V_θ(β)-y)²; θ←θ-η∇L.</div>
-<div class="row"><span class="pill">MSE <b id="mse">-</b></span><span class="pill">Weights <b id="w">-</b></span></div>
-<div class="bar"><i id="bar" style="width:0%"></i></div>
-</section>
-<section class="card">
-<h2>Break it</h2>
-<p class="small">LR too high → diverge; too low → slow. Reset to recover.</p>
-</section>
+<header class="hero"><a class="back" href="../modules/09_value_nets_search/">← Read the full lesson</a><p class="eyebrow">Module 09 · Value networks & search</p><h1>Value Network Lab</h1><p class="lede">A low training loss is not the same as a strategically reliable leaf evaluator. Fit a small model, probe its blind spots, create feature aliasing, and let search deliberately select its mistakes.</p><p class="meta"><span>4 experiments</span><span>Live gradient descent</span><span>About 20 minutes</span></p></header>
+
+<section aria-labelledby="fit-title"><h2 id="fit-title">1. Fit continuation values</h2><div class="prompt"><strong>Predict:</strong> will increasing polynomial capacity always improve held-out error when the training set is small and noisy?</div>
+<div class="train-layout"><div class="control-stack"><label>Capacity <input id="degree" type="range" min="1" max="6" value="3"><output id="degree-o">degree 3</output></label><label>Train states <input id="samples" type="range" min="6" max="36" step="2" value="16"><output id="samples-o">16</output></label><label>Target noise <input id="data-noise" type="range" min="0" max="40" value="8"><output id="data-noise-o">0.08</output></label><label>Learning rate <input id="lr" type="range" min="1" max="30" value="8"><output id="lr-o">0.008</output></label><label>Epochs <input id="epochs" type="range" min="20" max="1200" step="20" value="300"><output id="epochs-o">300</output></label><button id="train">Train model</button><button id="reset-model">Reset weights</button><p class="muted">The feature is one scalar public-belief summary. That is intentionally lossy: later experiments show what the summary omits.</p></div><div><div class="metrics"><div class="metric"><small>Train MSE</small><b id="train-mse">—</b></div><div class="metric"><small>Validation MSE</small><b id="val-mse">—</b></div><div class="metric"><small>Edge/OOD MSE</small><b id="ood-mse">—</b></div><div class="metric"><small>Epoch</small><b id="epoch">0</b></div></div><div class="loss-track"><div id="loss-fill" class="loss-fill"></div></div><canvas id="fit" class="fit-canvas" role="img" aria-label="True continuation value, training samples, and fitted prediction curve"></canvas><div class="legend"><span><i class="swatch" style="background:var(--ink)"></i> true value</span><span><i class="swatch" style="background:var(--clay)"></i> model</span><span><i class="swatch" style="background:var(--blue)"></i> training samples</span></div></div></div>
+<p class="math">The model is V̂(x)=Σⱼwⱼφⱼ(x), with polynomial features φⱼ(x)=(2x−1)ʲ. Gradient descent minimizes mean squared error on sampled targets. Validation uses clean interior states; OOD error uses the poorly sampled edges.</p></section>
+
+<section aria-labelledby="probe-title"><h2 id="probe-title">2. Probe one belief state</h2><div class="prompt"><strong>Predict:</strong> where will error be larger: inside the dense training interval or near an edge?</div><div class="probe"><div><label>Belief summary x <input id="probe-x" type="range" min="0" max="100" value="50"><output id="probe-x-o">0.50</output></label><canvas id="probe-canvas" class="canvas" role="img" aria-label="Local prediction error at selected state"></canvas></div><div class="grid2"><div class="probe-card"><small>True continuation</small><b id="probe-true">—</b></div><div class="probe-card"><small>Model prediction</small><b id="probe-pred">—</b></div><div class="probe-card"><small>Absolute error</small><b id="probe-error">—</b></div><div class="probe-card"><small>Training density</small><b id="probe-density">—</b></div></div></div><p id="probe-note"></p><p class="math">Interpolation stays near observed states; extrapolation asks the model to invent behavior outside its data support. Search can reach unusual beliefs even when ordinary self-play rarely does.</p></section>
+
+<section aria-labelledby="alias-title"><h2 id="alias-title">3. Expose feature aliasing</h2><div class="prompt"><strong>Predict:</strong> can a larger model distinguish two states if its input encoding maps them to the same feature vector?</div><label>Feature encoder <select id="feature-set"><option value="mean">Mean equity only</option><option value="rich">Mean equity + polarization</option></select></label><div class="states"><div class="state"><h3>State A · condensed range</h3><p>Mean equity: 50%<br>Polarization: 15%<br>True continuation: +0.28</p><div class="state-output" id="state-a">—</div></div><div class="alias-link" id="alias-link">same feature<br>⇄</div><div class="state"><h3>State B · polarized range</h3><p>Mean equity: 50%<br>Polarization: 85%<br>True continuation: −0.16</p><div class="state-output" id="state-b">—</div></div></div><p id="alias-note"></p><p class="math">If φ(A)=φ(B), every deterministic model f(φ) must output the same value for both states. More layers, width, or epochs cannot recover information the encoder discarded.</p></section>
+
+<section aria-labelledby="exploit-title"><h2 id="exploit-title">4. Let search select model error</h2><div class="prompt"><strong>Predict:</strong> as search compares more candidate leaves, will the chosen leaf’s prediction error look like average validation error?</div><label>Candidate leaves <input id="candidates" type="range" min="2" max="20" value="5"><output id="candidates-o">5</output></label><div id="candidate-grid" class="candidate-grid"></div><div class="metrics"><div class="metric"><small>Chosen prediction</small><b id="chosen-pred">—</b></div><div class="metric"><small>Chosen true value</small><b id="chosen-true">—</b></div><div class="metric"><small>Optimism gap</small><b id="optimism">—</b></div><div class="metric"><small>Average abs. error</small><b id="candidate-mae">—</b></div></div><p id="exploit-note"></p><p class="math">A maximizing search chooses argmaxₛV̂(s), not a random validation state. Selection favors positive errors. This optimizer’s curse is why leaf evaluators must be tested inside search, not only with average held-out MSE.</p></section>
+
+<section aria-labelledby="quiz-title"><h2 id="quiz-title">Quick self-check</h2><fieldset data-answer="c"><legend>1. Training loss falls while exploitability stays flat. What is a plausible cause?</legend><label><input type="radio" name="q1" value="a"> the browser theme</label><label><input type="radio" name="q1" value="b"> exact terminal values</label><label><input type="radio" name="q1" value="c"> aliased features or strategically biased errors</label><p class="explanation" hidden>A model can fit its targets while omitting information or making small errors in strategically sensitive states.</p></fieldset><fieldset data-answer="b"><legend>2. Why evaluate a value model inside search?</legend><label><input type="radio" name="q2" value="a"> search averages away every error</label><label><input type="radio" name="q2" value="b"> search selects leaves with favorable prediction errors</label><label><input type="radio" name="q2" value="c"> it removes the need for validation data</label><p class="explanation" hidden>The policy visits model errors non-uniformly; it actively steers toward optimistic estimates.</p></fieldset><fieldset data-answer="a"><legend>3. What fixes two states sharing an inadequate feature vector?</legend><label><input type="radio" name="q3" value="a"> add information that distinguishes the states</label><label><input type="radio" name="q3" value="b"> only increase epochs</label><label><input type="radio" name="q3" value="c"> only increase network width</label><p class="explanation" hidden>Capacity cannot recover information absent from the representation.</p></fieldset><button id="grade-quiz">Check answers</button> <span id="quiz-score" role="status"></span></section>
+<section><h2>Break it</h2><p>Use six training states, degree six, and high target noise. Compare training and validation loss. Probe x=0 and x=1. Then give search twenty candidate leaves and watch whether its chosen optimism gap exceeds average error.</p></section>
 </main>
 <script>
-let w=0.5, mse=1;
-function target(){ return Math.sin(Math.random()*Math.PI); }
-const targets=Array.from({length:20},target);
-function predict(x){ return w*x; }
-function train(){
-  const lr=+document.getElementById('lr').value/100;
-  const steps=+document.getElementById('steps').value;
-  for(let s=0;s<steps;s++){
-    let g=0,loss=0;
-    targets.forEach((y,i)=>{const x=(i+1)/20; const e=predict(x)-y; g+=e*x; loss+=e*e;});
-    w -= lr*g/targets.length;
-    mse=loss/targets.length;
-  }
-  document.getElementById('mse').textContent=mse.toFixed(4);
-  document.getElementById('w').textContent=w.toFixed(4);
-  document.getElementById('bar').style.width=Math.max(0,Math.min(100,(1-mse)*100))+'%';
-  const u=new URL(location.href); u.searchParams.set('lr',lr); u.searchParams.set('steps',steps); history.replaceState(null,'',u);
-}
-document.getElementById('lr').oninput=e=>{document.getElementById('lrv').textContent=(e.target.value/100).toFixed(2);};
-document.getElementById('steps').oninput=e=>{document.getElementById('sv').textContent=e.target.value;};
-document.getElementById('train').onclick=train;
-document.getElementById('reset').onclick=()=>{w=0.5;mse=1;document.getElementById('mse').textContent='-';document.getElementById('w').textContent=w.toFixed(4);document.getElementById('bar').style.width='0%';};
-document.getElementById('showMath').onclick=()=>{const m=document.getElementById('math');m.style.display=m.style.display==='none'?'block':'none';};
-document.getElementById('w').textContent=w.toFixed(4);
+const $=id=>document.getElementById(id);let weights=[],trainData=[],epoch=0;
+const trueV=x=>.28*Math.sin(2.3*Math.PI*x)+.18*Math.cos(5.1*Math.PI*x)+.32*(x-.5);
+const seededNoise=i=>{let z=Math.sin((i+1)*91.173)*43758.5453;return 2*(z-Math.floor(z))-1};
+function feature(x,d){const z=2*x-1,a=[];for(let j=0;j<=d;j++)a.push(z**j);return a}function predict(x){const f=feature(x,weights.length-1);return f.reduce((s,v,i)=>s+v*weights[i],0)}
+function config(){return{d:+$('degree').value,n:+$('samples').value,noise:+$('data-noise').value/100,lr:+$('lr').value/1000,epochs:+$('epochs').value}}
+function sync(){const c=config();$('degree-o').value='degree '+c.d;$('samples-o').value=c.n;$('data-noise-o').value=c.noise.toFixed(2);$('lr-o').value=c.lr.toFixed(3);$('epochs-o').value=c.epochs}
+function makeData(){const c=config();trainData=[];for(let i=0;i<c.n;i++){const x=.1+.8*(i+.5)/c.n;trainData.push({x,y:trueV(x)+c.noise*seededNoise(i)})}if(weights.length!==c.d+1)weights=Array(c.d+1).fill(0);}
+function mse(points,target='y'){return points.reduce((s,p)=>s+(predict(p.x)-(target==='true'?trueV(p.x):p.y))**2,0)/points.length}
+function train(){sync();makeData();const c=config();for(let e=0;e<c.epochs;e++){const g=Array(c.d+1).fill(0);for(const p of trainData){const f=feature(p.x,c.d),err=predict(p.x)-p.y;f.forEach((v,j)=>g[j]+=2*err*v/trainData.length)}weights=weights.map((w,j)=>Math.max(-3,Math.min(3,w-c.lr*g[j])));epoch++}render()}
+function validation(lo,hi,n=80){return Array.from({length:n},(_,i)=>({x:lo+(hi-lo)*i/(n-1)}))}
+function render(){makeData();const tr=mse(trainData),val=mse(validation(.12,.88),'true'),ood=(mse(validation(0,.1,20),'true')+mse(validation(.9,1,20),'true'))/2;$('train-mse').textContent=tr.toFixed(4);$('val-mse').textContent=val.toFixed(4);$('ood-mse').textContent=ood.toFixed(4);$('epoch').textContent=epoch;$('loss-fill').style.width=Math.max(2,Math.min(100,100*Math.exp(-5*val)))+'%';drawFit();renderProbe();renderCandidates()}
+function setupCanvas(id,h){const c=$(id),ctx=c.getContext('2d'),dpr=devicePixelRatio||1,W=c.clientWidth;c.width=W*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,h);return{c,ctx,W,H:h}}
+function drawFit(){const{ctx,W,H}=setupCanvas('fit',330),pad=32,xp=x=>pad+x*(W-2*pad),yp=y=>H/2-y*(H-55)/1.25;ctx.strokeStyle=LAB.cv('--line');ctx.beginPath();ctx.moveTo(pad,H/2);ctx.lineTo(W-pad,H/2);ctx.stroke();function curve(fn,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();for(let i=0;i<=160;i++){const x=i/160,y=fn(x);i?ctx.lineTo(xp(x),yp(y)):ctx.moveTo(xp(x),yp(y))}ctx.stroke()}curve(trueV,LAB.cv('--ink'),2.5);curve(predict,LAB.cv('--clay-d'),3);ctx.fillStyle=LAB.cv('--blue');for(const p of trainData){ctx.beginPath();ctx.arc(xp(p.x),yp(p.y),4,0,Math.PI*2);ctx.fill()}ctx.fillStyle=LAB.cv('--muted');ctx.font='12px '+LAB.cv('--sans');ctx.fillText('belief summary x →',W-120,H-7);ctx.fillText('+ value',4,18);ctx.fillText('− value',4,H-18)}
+['degree','samples','data-noise','lr','epochs'].forEach(id=>$(id).oninput=()=>{sync();if(id==='degree'||id==='samples'||id==='data-noise'){epoch=0;weights=[]}render()});$('train').onclick=train;$('reset-model').onclick=()=>{weights=[];epoch=0;makeData();render()};
+function renderProbe(){const x=+$('probe-x').value/100,t=trueV(x),p=predict(x),dist=trainData.length?Math.min(...trainData.map(q=>Math.abs(q.x-x))):1;$('probe-x-o').value=x.toFixed(2);$('probe-true').textContent=t.toFixed(3);$('probe-pred').textContent=p.toFixed(3);$('probe-error').textContent=Math.abs(t-p).toFixed(3);$('probe-density').textContent=dist<.035?'dense':dist<.09?'nearby':'sparse';$('probe-note').textContent=dist>.09?'This state lies outside the main training support. Treat its confident-looking prediction cautiously.':'This state is close to at least one training example, but proximity alone does not guarantee strategic accuracy.';const{ctx,W,H}=setupCanvas('probe-canvas',210),mid=H/2,scale=120;ctx.strokeStyle=LAB.cv('--line');ctx.beginPath();ctx.moveTo(25,mid);ctx.lineTo(W-20,mid);ctx.stroke();[['true',t,LAB.cv('--ink')],['model',p,LAB.cv('--clay-d')]].forEach(([n,v,c],i)=>{const y=mid-v*scale;ctx.fillStyle=c;ctx.beginPath();ctx.arc(W*.42+i*W*.16,y,9,0,Math.PI*2);ctx.fill();ctx.fillText(n,W*.42+i*W*.16-14,y-15)});ctx.fillStyle=LAB.cv('--muted');ctx.fillText(`x = ${x.toFixed(2)}`,8,16)}$('probe-x').oninput=renderProbe;
+function alias(){const rich=$('feature-set').value==='rich',a=rich?.28:.06,b=rich?-.16:.06;$('state-a').textContent='model '+(a>=0?'+':'')+a.toFixed(2);$('state-b').textContent='model '+(b>=0?'+':'')+b.toFixed(2);$('alias-link').innerHTML=rich?'distinct features<br>⇄':'same feature<br>⇄';$('alias-note').className=rich?'success':'warning-text';$('alias-note').textContent=rich?'Adding polarization lets the encoder separate these states; the model can now learn different outputs.':'Aliasing: both states become “mean equity = 50%,” so every model must return the same number despite a 0.44 true-value gap.'}$('feature-set').onchange=alias;
+function renderCandidates(){const n=+$('candidates').value,pts=[];for(let i=0;i<n;i++){const x=(i+.5)/n,p=predict(x),t=trueV(x);pts.push({x,p,t,e:p-t})}const chosen=pts.reduce((a,b)=>b.p>a.p?b:a),mae=pts.reduce((s,x)=>s+Math.abs(x.e),0)/n;$('candidates-o').value=n;$('candidate-grid').innerHTML=pts.map(x=>`<div class="candidate ${x===chosen?'chosen':''}"><b>x ${x.x.toFixed(2)}</b>pred ${x.p.toFixed(2)}<br>true ${x.t.toFixed(2)}</div>`).join('');$('chosen-pred').textContent=chosen.p.toFixed(3);$('chosen-true').textContent=chosen.t.toFixed(3);$('optimism').textContent=(chosen.e>=0?'+':'')+chosen.e.toFixed(3);$('candidate-mae').textContent=mae.toFixed(3);$('exploit-note').className=chosen.e>mae?'warning-text':'';$('exploit-note').textContent=chosen.e>mae?'Search selected a leaf whose optimistic error exceeds the candidates’ average absolute error. Average validation loss understated decision-time risk.':'This run did not amplify optimism beyond average error. Change model capacity or candidate count and try again.'}$('candidates').oninput=renderCandidates;
+$('grade-quiz').onclick=()=>{let s=0,n=0;document.querySelectorAll('fieldset[data-answer]').forEach(f=>{n++;const x=f.querySelector('input:checked'),ok=x&&x.value===f.dataset.answer;if(ok)s++;f.querySelector('.explanation').hidden=false;f.style.borderColor=ok?'var(--olive)':'var(--red)'});$('quiz-score').textContent=`${s} / ${n} correct`};
+sync();makeData();weights=Array(config().d+1).fill(0);train();alias();window.addEventListener('resize',render);window.addEventListener('labtheme',render);
 </script></body></html>

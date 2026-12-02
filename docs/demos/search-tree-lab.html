@@ -1,67 +1,45 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Module 09 — Search Tree Lab</title>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Depth-Limited Search Lab · Module 09</title>
+<link rel="stylesheet" href="assets/lab.css"><script src="assets/lab.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#101820;--panel:#182630;--line:#314854;--text:#e8f1f3;--muted:#9fb3bb;--green:#72dbb2;--gold:#f6c875;--red:#f08d83}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#203b3c,var(--bg) 55%);font:15px/1.5 system-ui,sans-serif;color:var(--text)}
-main{max-width:1000px;margin:auto;padding:32px 22px 70px}
-.card{background:linear-gradient(145deg,#1d303a,#14222b);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:16px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
-button{font:inherit;color:var(--text);background:#10202a;border:1px solid #45616c;border-radius:9px;padding:8px 11px;cursor:pointer}
-button:hover{border-color:var(--green);color:var(--green)}
-button.primary{background:#236653;border-color:#3d9a7a;color:white}
-.pill{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted)}
-.pill b{color:var(--text)}
-.metric{font-size:1.5rem;color:var(--green);font-weight:750}
-.small{color:var(--muted);font-size:.88rem}
-.callout{border-left:3px solid var(--gold);background:#f6c8750f;border-radius:0 9px 9px 0;padding:9px 12px;margin:12px 0;font-size:.9rem;color:#e6d9bd}
-</style><link rel="stylesheet" href="assets/lab-navigation.css"></head><body>
-<nav class="lab-nav" aria-label="Lab navigation">
-  <a class="lab-nav__brand" href="../">pokerbots</a>
-  <a href="../labs/">All labs</a>
-  <a href="../modules/09_value_nets_search/">Read the lesson</a>
-</nav>
+html,body{overflow-x:hidden}
+#run-search{background:var(--ink);color:var(--bg);border-color:var(--ink)}#run-search:hover{background:var(--clay-d);border-color:var(--clay-d);color:#fff}
+.search-layout{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(380px,1.5fr);gap:1.4rem}.control-stack label{display:grid;grid-template-columns:110px 1fr 3.5rem;gap:.55rem;align-items:center;margin:.65rem 0}.control-stack input{width:100%}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.8rem 0}.metric{padding:.75rem;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.metric small{display:block}.metric b{font:600 1.15rem var(--serif);font-variant-numeric:tabular-nums}.action-values{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin:.8rem 0}.action-card{padding:.8rem;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.action-card.best{border-color:var(--clay);box-shadow:inset 0 0 0 1px var(--clay)}.action-card strong,.action-card span{display:block}.action-card span{color:var(--muted);font-size:.82rem}.tree-canvas{height:340px}.budget-grid{display:grid;grid-template-columns:1.5fr .8fr;gap:1rem}.depth-table td,.depth-table th{text-align:right}.depth-table td:first-child,.depth-table th:first-child{text-align:left}.safe-meter{position:relative;height:42px;margin:1rem 0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--red) 22%,var(--soft)),color-mix(in srgb,var(--olive) 22%,var(--soft)));border:1px solid var(--line)}.safe-marker{position:absolute;top:-5px;width:4px;height:52px;border-radius:5px;background:var(--ink);transition:left .25s}.safe-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}.contract{padding:1rem;border-radius:15px;border:1px solid var(--line);background:var(--bg)}.contract.ok{border-color:var(--olive)}.contract.bad{border-color:var(--red)}@media(max-width:760px){.search-layout,.budget-grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.action-values{grid-template-columns:1fr}.tree-canvas{height:300px}.control-stack label{grid-template-columns:92px 1fr 3rem}}
+</style>
+</head>
+<body data-prov="The toy game is deterministic. Full-depth minimax is computed exactly to depth six; depth-limited search replaces unresolved continuations with a deliberately imperfect heuristic. Node counts include every visited node.">
 <main>
-<div style="color:var(--green);text-transform:uppercase;letter-spacing:.13em;font-size:.78rem;font-weight:750">Pokerbots · Module 09</div>
-<h1>Search Tree Lab</h1>
-<p class="small">Depth-limited search: choose depth; leaf values from a value net (simulated). Compare exact vs depth-limited.</p>
-<section class="card">
-<div class="row">
-  <label>Depth <input id="depth" type="range" min="1" max="6" value="3"> <b id="dv">3</b></label>
-  <label>Branch <input id="branch" type="range" min="2" max="4" value="2"> <b id="bv">2</b></label>
-  <button id="run" class="primary">Run search</button>
-  <button id="reset">Reset</button>
-  <button id="showMath">Show math</button>
-</div>
-<div id="math" class="callout" style="display:none">Value(root)=min/max over actions of [immediate + γ·V(leaf)]. Depth-limited replaces deep leaves with V_θ.</div>
-<div class="row"><span class="pill">Nodes visited <b id="nodes">0</b></span><span class="pill">Root value <b id="val">-</b></span><span class="pill">Exact value <b id="ex">-</b></span><span class="pill">Error <b id="err">-</b></span></div>
-<canvas id="c" width="600" height="300" style="background:#0c171e;border-radius:9px;width:100%"></canvas>
-</section>
-<section class="card">
-<h2>Break it</h2>
-<p class="small">Depth 1 → huge error; depth 6 → expensive. Watch nodes explode.</p>
-</section>
+<header class="hero"><a class="back" href="../modules/09_value_nets_search/">← Read the full lesson</a><p class="eyebrow">Module 09 · Value networks & search</p><h1>Depth-Limited Search Lab</h1><p class="lede">Search buys local accuracy with exponential work. Compare a deterministic full solve with a truncated tree, inject value-network error, and see why safe resolving needs an opponent-value contract.</p><p class="meta"><span>3 experiments</span><span>Deterministic minimax</span><span>About 16 minutes</span></p></header>
+
+<section aria-labelledby="search-title"><h2 id="search-title">1. Search until the value network takes over</h2><div class="prompt"><strong>Predict:</strong> will one extra ply always reduce root decision error when the leaf network is biased?</div>
+<div class="search-layout"><div class="control-stack"><label>Search depth <input id="depth" type="range" min="0" max="6" value="2"><output id="depth-o">2</output></label><label>Branching <input id="branch" type="range" min="2" max="3" value="2"><output id="branch-o">2</output></label><label>Leaf bias <input id="bias" type="range" min="-60" max="60" value="20"><output id="bias-o">+0.20</output></label><label>Leaf noise <input id="noise" type="range" min="0" max="60" value="20"><output id="noise-o">0.20</output></label><button id="run-search">Run search</button><button id="reset-search">Reset</button><p class="muted">MAX moves at the root; MIN replies. Terminal depth is six. The heuristic sees the true continuation value plus controlled systematic error.</p></div><div><div class="metrics"><div class="metric"><small>Nodes visited</small><b id="nodes">—</b></div><div class="metric"><small>Estimated root</small><b id="estimate">—</b></div><div class="metric"><small>Exact root</small><b id="exact">—</b></div><div class="metric"><small>Absolute error</small><b id="error">—</b></div></div><div id="action-values" class="action-values"></div><canvas id="tree" class="tree-canvas" role="img" aria-label="Search tree showing evaluated and cutoff nodes"></canvas><p id="decision-note" class="status"></p></div></div>
+<p class="math">At internal nodes, MAX selects the largest child value and MIN selects the smallest. At depth d, unresolved leaves use V̂(s)=V*(s)+bias+noise(s). Deeper search moves the approximation boundary but can expose different structured errors, so improvement need not be monotonic.</p></section>
+
+<section aria-labelledby="budget-title"><h2 id="budget-title">2. Spend a fixed compute budget</h2><div class="prompt"><strong>Predict:</strong> with branching factor three, how many more nodes does depth six visit than depth three?</div><div class="budget-grid"><canvas id="budget-chart" class="canvas" role="img" aria-label="Nodes and root error by search depth"></canvas><div class="tablewrap"><table class="depth-table"><thead><tr><th>Depth</th><th>Nodes</th><th>Error</th><th>Action</th></tr></thead><tbody id="depth-body"></tbody></table></div></div><p id="budget-summary"></p><p class="math">A complete b-ary tree through depth d contains (b^(d+1)−1)/(b−1) nodes. Real poker trees are irregular, but action and chance branching still make depth expensive. Compare error against node count or latency—not depth alone.</p></section>
+
+<section aria-labelledby="safe-title"><h2 id="safe-title">3. Keep the opponent’s value contract</h2><div class="prompt"><strong>Predict:</strong> if a local re-solve lowers the opponent’s promised value, who benefits from steering into that subgame?</div><div class="grid2"><div><label>Blueprint promise to opponent <input id="promise" type="range" min="-100" max="100" value="20"><output id="promise-o">+0.20</output></label><label>Proposed re-solve value <input id="proposal" type="range" min="-100" max="100" value="-10"><output id="proposal-o">−0.10</output></label><div class="safe-meter"><div id="promise-mark" class="safe-marker" aria-hidden="true"></div><div id="proposal-mark" class="safe-marker" aria-hidden="true"></div></div><div class="safe-labels"><span>−1 opponent value</span><span>+1 opponent value</span></div></div><div id="contract" class="contract" role="status"></div></div><p class="math">Safe subgame solving preserves an opponent fallback worth at least the blueprint counterfactual value. A local strategy that merely looks stronger for us can be globally exploitable if it withdraws value the opponent was previously guaranteed.</p></section>
+
+<section aria-labelledby="quiz-title"><h2 id="quiz-title">Quick self-check</h2><fieldset data-answer="b"><legend>1. What happens at a depth-limited search leaf?</legend><label><input type="radio" name="q1" value="a"> the hand is treated as a tie</label><label><input type="radio" name="q1" value="b"> a continuation value replaces the unresolved subtree</label><label><input type="radio" name="q1" value="c"> the opponent’s actions are ignored</label><p class="explanation" hidden>A leaf evaluator summarizes the continuation that was not explicitly searched.</p></fieldset><fieldset data-answer="c"><legend>2. A fair depth comparison should also report…</legend><label><input type="radio" name="q2" value="a"> title font size</label><label><input type="radio" name="q2" value="b"> only training iterations</label><label><input type="radio" name="q2" value="c"> visited nodes or latency</label><p class="explanation" hidden>Depth can represent very different work when branching factors and implementations differ.</p></fieldset><fieldset data-answer="a"><legend>3. Safe resolving protects…</legend><label><input type="radio" name="q3" value="a"> the opponent’s blueprint counterfactual value</label><label><input type="radio" name="q3" value="b"> the value network’s training loss</label><label><input type="radio" name="q3" value="c"> every local action from changing</label><p class="explanation" hidden>The local strategy may change, but it must respect the opponent-value contract used by the parent game.</p></fieldset><button id="grade-quiz">Check answers</button> <span id="quiz-score" role="status"></span></section>
+<section><h2>Break it</h2><p>Use branching three, high noise, and depth zero. Then increase depth one step at a time and find a non-monotonic error. Move the proposed opponent value below its blueprint promise and explain why “better for us inside this subtree” is not a safety proof.</p></section>
 </main>
 <script>
-function evalNode(depth,branch){
-  if(depth===0) return Math.random()*2-1; // leaf value net
-  let best=-Infinity;
-  for(let i=0;i<branch;i++){ best=Math.max(best, 0.1*(Math.random()-0.5)+0.9*evalNode(depth-1,branch)); }
-  return best;
-}
-function countNodes(depth,branch){ if(depth===0) return 1; let n=1; for(let i=0;i<branch;i++) n+=countNodes(depth-1,branch); return n; }
-document.getElementById('depth').oninput=e=>{document.getElementById('dv').textContent=e.target.value;};
-document.getElementById('branch').oninput=e=>{document.getElementById('bv').textContent=e.target.value;};
-document.getElementById('run').onclick=()=>{
-  const d=+document.getElementById('depth').value, b=+document.getElementById('branch').value;
-  const v=evalNode(d,b); const ex=0.5; // toy exact
-  document.getElementById('nodes').textContent=countNodes(d,b);
-  document.getElementById('val').textContent=v.toFixed(3);
-  document.getElementById('ex').textContent=ex.toFixed(3);
-  document.getElementById('err').textContent=Math.abs(v-ex).toFixed(3);
-  const u=new URL(location.href); u.searchParams.set('depth',d); u.searchParams.set('branch',b); history.replaceState(null,'',u);
-};
-document.getElementById('reset').onclick=()=>{document.getElementById('depth').value=3;document.getElementById('branch').value=2;document.getElementById('dv').textContent=3;document.getElementById('bv').textContent=2;};
-document.getElementById('showMath').onclick=()=>{const m=document.getElementById('math');m.style.display=m.style.display==='none'?'block':'none';};
-const p=new URLSearchParams(location.search); if(p.get('depth')){document.getElementById('depth').value=p.get('depth');document.getElementById('dv').textContent=p.get('depth');} if(p.get('branch')){document.getElementById('branch').value=p.get('branch');document.getElementById('bv').textContent=p.get('branch');}
+const $=id=>document.getElementById(id),MAX_DEPTH=6,actions=['Check','Small bet','Large bet'];
+function hash(path){let h=2166136261;for(const x of path){h^=x+31;h=Math.imul(h,16777619)}return((h>>>0)%2001)/1000-1}
+function terminal(path){let v=.18*Math.sin((path.reduce((s,x,i)=>s+(x+1)*(i+2),0)+1)*1.71)+.11*hash(path);for(let i=0;i<path.length;i++)v+=(i%2?-.08:.1)*(path[i]-1);return Math.max(-1,Math.min(1,v))}
+function exactNode(path,branch){if(path.length===MAX_DEPTH)return terminal(path);const vals=[];for(let a=0;a<branch;a++)vals.push(exactNode(path.concat(a),branch));return path.length%2===0?Math.max(...vals):Math.min(...vals)}
+function heuristic(path,bias,noise,branch){return Math.max(-1,Math.min(1,exactNode(path,branch)+bias+noise*hash(path.concat(9))))}
+function searchNode(path,limit,branch,bias,noise,trace){trace.push({path:path.slice(),cut:path.length===limit&&limit<MAX_DEPTH});if(path.length===MAX_DEPTH)return terminal(path);if(path.length===limit)return heuristic(path,bias,noise,branch);const vals=[];for(let a=0;a<branch;a++)vals.push(searchNode(path.concat(a),limit,branch,bias,noise,trace));return path.length%2===0?Math.max(...vals):Math.min(...vals)}
+function evaluate(depth,branch,bias,noise){const trace=[],value=searchNode([],depth,branch,bias,noise,trace),exact=exactNode([],branch),estimated=[],truth=[];for(let a=0;a<branch;a++){const t=[];estimated.push(depth===0?value:searchNode([a],depth,branch,bias,noise,t));truth.push(exactNode([a],branch))}return{trace,value,exact,estimated,truth,nodes:trace.length}}
+function params(){return{depth:+$('depth').value,branch:+$('branch').value,bias:+$('bias').value/100,noise:+$('noise').value/100}}
+function sync(){const p=params();$('depth-o').value=p.depth;$('branch-o').value=p.branch;$('bias-o').value=(p.bias>=0?'+':'')+p.bias.toFixed(2);$('noise-o').value=p.noise.toFixed(2)}
+['depth','branch','bias','noise'].forEach(id=>$(id).oninput=()=>{sync();run()});
+function run(){sync();const p=params(),r=evaluate(p.depth,p.branch,p.bias,p.noise),best=r.estimated.indexOf(Math.max(...r.estimated)),trueBest=r.truth.indexOf(Math.max(...r.truth));$('nodes').textContent=r.nodes.toLocaleString();$('estimate').textContent=r.value.toFixed(3);$('exact').textContent=r.exact.toFixed(3);$('error').textContent=Math.abs(r.value-r.exact).toFixed(3);$('action-values').innerHTML=r.estimated.map((v,i)=>`<div class="action-card ${i===best?'best':''}"><strong>${actions[i]}</strong><span>estimated ${v.toFixed(3)}</span><span>exact ${r.truth[i].toFixed(3)}</span></div>`).join('');$('decision-note').textContent=best===trueBest?`Search selects ${actions[best]}, matching the exact root action.`:`Search selects ${actions[best]}, but the exact tree prefers ${actions[trueBest]}.`;drawTree(r.trace,p,r);drawBudget(p);}
+function drawTree(trace,p,r){const c=$('tree'),ctx=c.getContext('2d'),dpr=devicePixelRatio||1,W=c.clientWidth,H=340;c.width=W*dpr;c.height=H*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);const shown=trace.filter(n=>n.path.length<=Math.min(p.depth,3)),levels=Math.max(1,...shown.map(n=>n.path.length)),byDepth={};shown.forEach(n=>(byDepth[n.path.length]??=[]).push(n));ctx.strokeStyle=LAB.cv('--line');ctx.lineWidth=1.4;shown.filter(n=>n.path.length).forEach(n=>{const parent=n.path.slice(0,-1),ps=byDepth[parent.length],pi=ps.findIndex(x=>x.path.join(',')===parent.join(',')),i=byDepth[n.path.length].indexOf(n),x1=(pi+1)*W/(ps.length+1),y1=35+parent.length*(H-70)/levels,x2=(i+1)*W/(byDepth[n.path.length].length+1),y2=35+n.path.length*(H-70)/levels;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()});shown.forEach(n=>{const arr=byDepth[n.path.length],i=arr.indexOf(n),x=(i+1)*W/(arr.length+1),y=35+n.path.length*(H-70)/levels;ctx.fillStyle=n.cut?LAB.cv('--clay'):n.path.length%2?LAB.cv('--blue'):LAB.cv('--ink');ctx.beginPath();ctx.arc(x,y,n.path.length?6:9,0,Math.PI*2);ctx.fill()});ctx.fillStyle=LAB.cv('--muted');ctx.font='12px '+LAB.cv('--sans');ctx.fillText(`MAX root · ${r.nodes} visited · orange = value-network cutoff`,10,16);if(p.depth>3)ctx.fillText(`First three of ${p.depth} searched plies shown`,10,H-8)}
+function drawBudget(p){const rows=[];for(let d=0;d<=MAX_DEPTH;d++){const r=evaluate(d,p.branch,p.bias,p.noise),bi=r.estimated.indexOf(Math.max(...r.estimated));rows.push({d,n:r.nodes,e:Math.abs(r.value-r.exact),a:actions[bi]})}$('depth-body').innerHTML=rows.map(x=>`<tr><td>${x.d}</td><td>${x.n.toLocaleString()}</td><td>${x.e.toFixed(3)}</td><td>${x.a}</td></tr>`).join('');const c=$('budget-chart'),ctx=c.getContext('2d'),dpr=devicePixelRatio||1,W=c.clientWidth,H=210;c.width=W*dpr;c.height=H*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);const pad=32,maxN=Math.max(...rows.map(x=>Math.log10(x.n+1))),maxE=Math.max(.01,...rows.map(x=>x.e));ctx.strokeStyle=LAB.cv('--line');ctx.beginPath();ctx.moveTo(pad,18);ctx.lineTo(pad,H-pad);ctx.lineTo(W-10,H-pad);ctx.stroke();function line(key,max,color){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();rows.forEach((x,i)=>{const px=pad+i*(W-pad-18)/MAX_DEPTH,py=H-pad-(key==='n'?Math.log10(x.n+1):x.e)/max*(H-pad-25);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke()}line('n',maxN,LAB.cv('--blue'));line('e',maxE,LAB.cv('--clay-d'));ctx.fillStyle=LAB.cv('--muted');ctx.fillText('blue: log nodes · clay: root error',8,14);$('budget-summary').textContent=`Depth ${MAX_DEPTH} visits ${rows.at(-1).n.toLocaleString()} nodes versus ${rows[3].n.toLocaleString()} at depth 3 (${(rows.at(-1).n/rows[3].n).toFixed(1)}× as many).`}
+$('run-search').onclick=run;$('reset-search').onclick=()=>{$('depth').value=2;$('branch').value=2;$('bias').value=20;$('noise').value=20;run()};
+function contract(){const a=+$('promise').value/100,b=+$('proposal').value/100;$('promise-o').value=(a>=0?'+':'')+a.toFixed(2);$('proposal-o').value=(b>=0?'+':'')+b.toFixed(2);$('promise-mark').style.left=`calc(${(a+1)*50}% - 2px)`;$('proposal-mark').style.left=`calc(${(b+1)*50}% - 2px)`;const box=$('contract'),ok=b>=a;box.className='contract '+(ok?'ok':'bad');box.innerHTML=ok?`<strong>Contract preserved.</strong><p>The proposed continuation gives the opponent ${b.toFixed(2)}, at least the ${a.toFixed(2)} blueprint promise.</p>`:`<strong>Unsafe re-solve.</strong><p>The proposal withdraws ${(a-b).toFixed(2)} from the opponent’s promised value. They can exploit the mismatch by choosing whether to enter this subgame.</p>`}$('promise').oninput=contract;$('proposal').oninput=contract;
+$('grade-quiz').onclick=()=>{let s=0,n=0;document.querySelectorAll('fieldset[data-answer]').forEach(f=>{n++;const x=f.querySelector('input:checked'),ok=x&&x.value===f.dataset.answer;if(ok)s++;f.querySelector('.explanation').hidden=false;f.style.borderColor=ok?'var(--olive)':'var(--red)'});$('quiz-score').textContent=`${s} / ${n} correct`};
+run();contract();window.addEventListener('resize',run);window.addEventListener('labtheme',run);
 </script></body></html>

@@ -68,6 +68,15 @@ Run experiments in your browser. Each group follows the curriculum, from expecte
 ### [07 · Heads-up no-limit](modules/07_nolimit.md)
 
 - [Push/fold strategy explorer](demos/pushfold-module-07.html)
+- [No-limit decision laboratory](demos/flop-module-07.html)
+- [Bet-size tree builder](demos/bet-size-tree-builder-module-07.html)
+- [Flop strategy explorer](demos/flop-strategy-explorer-module-07.html)
+- [SPR and commitment](demos/spr-commitment-module-07.html)
+- [Polarization lab](demos/polarization-lab-module-07.html)
+- [Continual re-solving](demos/continual-resolving-module-07.html)
+- [Local best-response explainer](demos/local-best-response-module-07.html)
+- [Variance-reduced match evaluator](demos/match-evaluator-module-07.html)
+- [Play no-limit with review](demos/play-nolimit-module-07.html)
 </section>
 
 </div>
