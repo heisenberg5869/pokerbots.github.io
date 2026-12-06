@@ -1,13 +1,37 @@
-<!doctype html><html data-lab-layout="legacy" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLO failure lab</title><style>body{font:15px system-ui,sans-serif;background:#101820;color:#e8f1f3;margin:0;padding:20px}main{max-width:800px;margin:auto}button{padding:8px 12px;margin:4px}.out{margin-top:10px;padding:10px;border:1px solid #314854;border-radius:8px}</style><link rel="stylesheet" href="assets/lab-navigation.css"><link rel="stylesheet" href="assets/legacy-lab.css"><script defer src="assets/legacy-lab.js"></script><link rel="stylesheet" href="assets/lab-experience.css"></head><body>
+<!doctype html><html data-lab-layout="legacy" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLO failure lab</title><style>body{font:15px system-ui,sans-serif;background:#101820;color:#e8f1f3;margin:0;padding:20px}main{max-width:800px;margin:auto}button{padding:8px 12px;margin:4px}.out{margin-top:10px;padding:10px;border:1px solid #314854;border-radius:8px}</style><link rel="stylesheet" href="assets/lab-navigation.css"><link rel="stylesheet" href="assets/legacy-lab.css"><script defer src="assets/legacy-lab.js"></script><link rel="stylesheet" href="assets/lab-experience.css"><script defer src="assets/lab-visuals.js"></script></head><body>
 <nav class="lab-nav" aria-label="Lab navigation">
   <a class="lab-nav__brand" href="../">pokerbots</a>
   <a href="../labs/">All labs</a>
   <a href="../modules/10_plo/">Read the lesson</a>
 </nav>
-<main><h1>Failure lab: Hold'em-style vs Omaha evaluation</h1><p>Same 9 cards; wrong rule uses best 5 of 9, correct uses exactly 2 hole + 3 board.</p><button onclick="run()">Random deal</button><div class="out" id="out"></div><script>
-function name(c){return '23456789TJQKA'[c%13]+['♠','♥','♦','♣'][Math.floor(c/13)]}
-function fiveRank(cs){let rs=cs.map(c=>c%13+2).sort((a,b)=>b-a);return rs[0]} // placeholder-ish strength
-function bestAny7(cards){return cards.map(name).join(' ')}
-function run(){const deck=[...Array(52).keys()].sort(()=>Math.random()-.5);const hole=deck.slice(0,4),board=deck.slice(4,9);document.getElementById('out').innerHTML='Hole: '+hole.map(name).join(' ')+'<br>Board: '+board.map(name).join(' ')+'<br>Wrong (best 5 of 9) ignores the exactly-two rule.<br>Correct Omaha requires choosing 2 of 4 hole and 3 of 5 board.'}
+<main><h1>Failure lab: Hold'em-style vs Omaha evaluation</h1><p>See a deal where choosing any five of nine cards invents a hand that Omaha rules do not allow.</p><button onclick="run()">Find another counterexample</button><div class="out" id="out"></div><script>
+const ranks='23456789TJQKA',suits=['♠','♥','♦','♣'],categories=['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'];
+function name(c){return ranks[c%13]+suits[Math.floor(c/13)]}
+function choose(cards,k){const out=[];function walk(start,taken){if(taken.length===k){out.push(taken.slice());return}for(let i=start;i<cards.length;i++)walk(i+1,[...taken,cards[i]])}walk(0,[]);return out}
+function rank(cards){
+ const values=cards.map(c=>c%13+2).sort((a,b)=>b-a),counts=new Map();values.forEach(v=>counts.set(v,(counts.get(v)||0)+1));
+ const groups=[...counts].map(([v,n])=>[n,v]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
+ const unique=[...new Set(values)];if(unique.includes(14))unique.push(1);
+ let straight=0;for(let i=0;i<=unique.length-5;i++)if(unique[i]-unique[i+4]===4)straight=Math.max(straight,unique[i]);
+ const flush=cards.every(c=>Math.floor(c/13)===Math.floor(cards[0]/13));
+ if(flush&&straight)return [8,straight];
+ if(groups[0][0]===4)return [7,groups[0][1],groups[1][1]];
+ if(groups[0][0]===3&&groups[1][0]===2)return [6,groups[0][1],groups[1][1]];
+ if(flush)return [5,...values];
+ if(straight)return [4,straight];
+ if(groups[0][0]===3)return [3,groups[0][1],...groups.slice(1).map(g=>g[1]).sort((a,b)=>b-a)];
+ if(groups[0][0]===2&&groups[1][0]===2)return [2,groups[0][1],groups[1][1],groups[2][1]];
+ if(groups[0][0]===2)return [1,groups[0][1],...groups.slice(1).map(g=>g[1]).sort((a,b)=>b-a)];
+ return [0,...values];
+}
+function compare(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const delta=(a[i]||0)-(b[i]||0);if(delta)return delta}return 0}
+function best(combinations){return combinations.reduce((top,cards)=>{const score=rank(cards);return !top||compare(score,top.score)>0?{cards,score}:top},null)}
+function deal(){const deck=[...Array(52).keys()];for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}return {hole:deck.slice(0,4),board:deck.slice(4,9)}}
+function run(){
+ let example,unrestricted,legal,privateUsed,attempts=0;
+ do{example=deal();const {hole,board}=example;unrestricted=best(choose([...hole,...board],5));legal=best(choose(hole,2).flatMap(h=>choose(board,3).map(b=>[...h,...b])));privateUsed=unrestricted.cards.filter(c=>hole.includes(c)).length;attempts++}while((privateUsed===2||compare(unrestricted.score,legal.score)===0)&&attempts<1000);
+ const {hole,board}=example,fmt=cards=>cards.map(name).join('  ');
+ document.getElementById('out').innerHTML=`<p><b>Private:</b> ${fmt(hole)}<br><b>Board:</b> ${fmt(board)}</p><table><tr><th>Evaluation</th><th>Best five cards</th><th>Hand</th><th>Private cards used</th></tr><tr><td>Unrestricted shortcut</td><td>${fmt(unrestricted.cards)}</td><td>${categories[unrestricted.score[0]]}</td><td>${privateUsed} — illegal</td></tr><tr><td>Omaha rule</td><td>${fmt(legal.cards)}</td><td>${categories[legal.score[0]]}</td><td>2 — legal</td></tr></table><p>The shortcut overstates the hand because it selected ${privateUsed} private cards. Omaha always requires exactly two.</p>`;
+}
 run();
 </script></main></body></html>

@@ -18,4 +18,48 @@ main.innerHTML=`<section class="hero"><p class="eyebrow">Module 07 · Interactiv
 function update(){const v={};d.controls.forEach(c=>{const el=document.getElementById(c[0]),out=document.getElementById(c[0]+'o');v[c[0]]=c[1]==='select'?el.value:+el.value;out.textContent=c[1]==='select'?el.value:el.value});const m=d.calc(v);document.getElementById('metrics').innerHTML=m.map(x=>`<div class="m7-metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join('');document.getElementById('meter').style.width=clamp(20+String(m[1][1]).length*7)+'%'}
 d.controls.forEach(c=>document.getElementById(c[0]).addEventListener('input',update));update();
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const ok=b.dataset.a==='0',p=document.querySelector('.m7-answer');p.textContent=ok?'Correct. Branching compounds with depth, which is why action abstraction is an engineering decision.':'Not quite. Trace what happens to every child node when one more legal action is added.';p.className='m7-answer '+(ok?'good':'bad')});
+
+// Plot actual model outputs across one control, holding the other inputs fixed.
+// This gives every no-limit lab a response curve instead of an arbitrary meter.
+const visualSpecs={
+  overview:{x:'depth',series:[[1,'Toy tree nodes']],watch:'Tree size compounds with decision depth; stack-to-pot ratio changes the decision pressure, not this node count.',boundary:'Node count assumes a fixed branching factor of four and ignores card and range states.',q:'Why does adding one decision level have a large compute cost?',options:['Every existing leaf gets new branches','The deck gains cards','The pot always doubles'],answer:0},
+  'bet-tree':{x:'sizes',series:[[1,'Approx. nodes']],watch:'A new legal size multiplies branches throughout the remaining tree.',boundary:'This is a full toy tree estimate; real solvers prune and merge states.',q:'What makes an extra bet size expensive?',options:['It appears at many future nodes','It changes the card ranking','It removes the need for abstraction'],answer:0},
+  flop:{x:'nuts',series:[[2,'Large bet'],[1,'Small bet']],watch:'Nut advantage pushes the toy mix toward larger bets; range advantage mainly changes small bets.',boundary:'These are illustrative frequencies, not a solved board strategy.',q:'Which input most directly raises the large-bet share here?',options:['Nut advantage','Evaluation hands','Stack depth'],answer:0},
+  spr:{x:'stack',series:[[0,'SPR']],watch:'A deeper stack leaves more future betting room at the same pot size.',boundary:'SPR alone cannot determine a call; equity and range still matter.',q:'If the stack rises while the pot stays fixed, what happens to SPR?',options:['It rises','It falls','It stays fixed'],answer:0},
+  polarization:{x:'bet',series:[[1,'Balanced bluffs']],watch:'Larger bets support more bluffs per value hand while lowering the minimum defense frequency.',boundary:'The ratio assumes a one-street, zero-equity bluff model.',q:'What happens to the balanced bluff count as the bet grows?',options:['It rises for a fixed value count','It must become zero','It is unrelated to sizing'],answer:0},
+  resolve:{x:'uncertainty',series:[[2,'Safety margin']],watch:'Leaf-value uncertainty widens the margin that a local re-solve should respect.',boundary:'The margin is a teaching proxy, not a formal safety proof.',q:'What should a resolver do when leaf estimates become less reliable?',options:['Allow more safety margin','Claim exact exploitability','Ignore the opponent boundary'],answer:0},
+  lbr:{x:'fold',series:[[2,'Detection confidence']],watch:'Moving far from the baseline fold rate strengthens this restricted probe’s leak signal.',boundary:'A local probe can miss exploits elsewhere in the full game.',q:'Does a negative local probe certify low exploitability?',options:['No, it only tested this response class','Yes, it proves equilibrium','Yes, if the sample is large'],answer:0},
+  evaluate:{x:'correlation',series:[[0,'Raw half-width'],[1,'Adjusted half-width']],watch:'A more correlated control reduces uncertainty without changing the number of hands.',boundary:'The reduction assumes the control has a known expectation and appropriate correlation.',q:'Why use a correlated control variate?',options:['To remove variance from known luck','To increase the sample count','To change the game payoff'],answer:0},
+  play:{x:'fold',series:[[0,'Check EV'],[1,'Bet EV']],watch:'The crossing is the fold rate where betting overtakes checking under this toy river model.',boundary:'A real decision needs ranges, future action, and opponent response by size.',q:'At the curve crossing, what is true?',options:['Bet and check have equal modeled EV','Both actions always lose','The opponent always folds'],answer:0}
+};
+const spec=visualSpecs[id];
+if(spec){
+  const meter=main.querySelector('.m7-meter');if(meter)meter.hidden=true;
+  const caption=main.querySelector('#experiment .caption');if(caption)caption.textContent='The curves recompute the teaching model while holding the other controls at their current values.';
+  const figure=document.createElement('figure');figure.className='m7-response';figure.innerHTML='<figcaption><strong>Response curve</strong><span>Move the control to trace the active point.</span></figcaption><svg viewBox="0 0 680 280" role="img"></svg><div class="m7-response__legend"></div>';
+  main.querySelector('#metrics').after(figure);
+  const proof=main.querySelectorAll('#interpret .m7-proof article p');
+  if(proof[0])proof[0].textContent=d.deck;
+  if(proof[1])proof[1].textContent=spec.watch;
+  if(proof[2])proof[2].textContent=spec.boundary;
+  main.querySelector('#check > p:not(.eyebrow)').textContent=spec.q;
+  main.querySelectorAll('#check [data-a]').forEach((button,i)=>{button.textContent=spec.options[i];button.onclick=()=>{const good=i===spec.answer,answer=main.querySelector('.m7-answer');answer.textContent=good?'Correct. '+spec.watch:'Try again: inspect the curve and change one control at a time.';answer.className='m7-answer '+(good?'good':'bad')}});
+  const parse=value=>Number.parseFloat(String(value).replace(/,/g,''));
+  const format=value=>Number(value).toLocaleString(undefined,{maximumFractionDigits:2});
+  function renderResponse(){
+    const control=d.controls.find(c=>c[0]===spec.x),[,type,lo,hi]=control;
+    if(type!=='range')return;
+    const current={};d.controls.forEach(c=>{const el=document.getElementById(c[0]);current[c[0]]=c[1]==='select'?el.value:+el.value});
+    const samples=Array.from({length:41},(_,i)=>{const x=lo+(hi-lo)*i/40;return {x,values:spec.series.map(([index])=>parse(d.calc({...current,[spec.x]:x})[index][1]))}});
+    const values=samples.flatMap(p=>p.values).filter(Number.isFinite),min=Math.min(...values),max=Math.max(...values),pad=(max-min||1)*.12,y0=min-pad,y1=max+pad;
+    const px=x=>58+(x-lo)/(hi-lo)*590,py=y=>236-(y-y0)/(y1-y0)*190;
+    const colors=['#69d9ac','#f7bf72'];
+    const paths=spec.series.map(([,name],index)=>`<path d="${samples.map((p,i)=>`${i?'L':'M'}${px(p.x).toFixed(1)} ${py(p.values[index]).toFixed(1)}`).join(' ')}" fill="none" stroke="${colors[index]}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+    const marks=spec.series.map(([index],i)=>{const value=parse(d.calc(current)[index][1]);return `<circle cx="${px(current[spec.x]).toFixed(1)}" cy="${py(value).toFixed(1)}" r="6" fill="${colors[i]}" stroke="#102a23" stroke-width="2"/>`}).join('');
+    const svg=figure.querySelector('svg');svg.setAttribute('aria-label',`${d.title}: ${spec.series.map(([,name])=>name).join(' and ')} against ${common.labels[spec.x]||spec.x}`);
+    svg.innerHTML=`<line x1="58" y1="236" x2="648" y2="236" stroke="#819c8c"/><line x1="58" y1="46" x2="58" y2="236" stroke="#819c8c"/><line x1="58" y1="${py(min).toFixed(1)}" x2="648" y2="${py(min).toFixed(1)}" stroke="#819c8c" stroke-opacity=".2"/><text x="58" y="258">${format(lo)}</text><text x="648" y="258" text-anchor="end">${format(hi)} ${common.labels[spec.x]||spec.x}</text><text x="48" y="50" text-anchor="end">${format(max)}</text><text x="48" y="238" text-anchor="end">${format(min)}</text><line x1="${px(current[spec.x]).toFixed(1)}" y1="46" x2="${px(current[spec.x]).toFixed(1)}" y2="236" stroke="#dce9df" stroke-opacity=".35" stroke-dasharray="4 5"/>${paths}${marks}`;
+    figure.querySelector('.m7-response__legend').innerHTML=spec.series.map(([index,name],i)=>`<span><i style="background:${colors[i]}"></i>${name}: <b>${d.calc(current)[index][1]}</b></span>`).join('');
+  }
+  d.controls.forEach(c=>document.getElementById(c[0]).addEventListener('input',renderResponse));renderResponse();
+}
 })();

@@ -18,7 +18,7 @@ input[type=range]{padding:0;accent-color:var(--green)}
 .bar{height:14px;background:#0c171e;border-radius:9px;overflow:hidden;margin:6px 0}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#f08d83,#f6c875,#72dbb2);transition:width .2s}
 .back{color:var(--muted);text-decoration:none;font-size:.85rem}
-</style><link rel="stylesheet" href="assets/lab-navigation.css"><link rel="stylesheet" href="assets/legacy-lab.css"><script defer src="assets/legacy-lab.js"></script><link rel="stylesheet" href="assets/lab-experience.css"></head><body>
+</style><link rel="stylesheet" href="assets/lab-navigation.css"><link rel="stylesheet" href="assets/legacy-lab.css"><script defer src="assets/legacy-lab.js"></script><link rel="stylesheet" href="assets/lab-experience.css"><script defer src="assets/lab-visuals.js"></script></head><body>
 <nav class="lab-nav" aria-label="Lab navigation">
   <a class="lab-nav__brand" href="../">pokerbots</a>
   <a href="../labs/">All labs</a>
@@ -49,23 +49,23 @@ input[type=range]{padding:0;accent-color:var(--green)}
 </div>
 </main>
 <script>
-let counts=[];
+window.reservoirItems=[];
 function run(){
  const cap=+document.getElementById('cap').value;const N=+document.getElementById('n').value;
- const res=[];counts=new Array(cap).fill(0);
+ const res=[];let replacements=0;
  for(let t=0;t<N;t++){
-   if(t<cap){res.push(t);counts[t]++;}
-   else{const j=Math.floor(Math.random()*(t+1));if(j<cap){const old=res[j];counts[old]--;res[j]=t;counts[t%cap]++;}}
+   if(t<cap)res.push(t);
+   else{const j=Math.floor(Math.random()*(t+1));if(j<cap){res[j]=t;replacements++;}}
  }
- const min=Math.min(...counts),max=Math.max(...counts);
+ window.reservoirItems=res;
  document.getElementById('metrics').innerHTML=
   `<span class="pill">capacity <b>${cap}</b></span>
    <span class="pill">stream <b>${N}</b></span>
-   <span class="pill">min count <b>${min}</b></span>
-   <span class="pill">max count <b>${max}</b></span>`;
- document.getElementById('fill').style.width='100%';
+   <span class="pill">replacements <b>${replacements}</b></span>
+   <span class="pill">oldest retained <b>${Math.min(...res)+1}</b></span>`;
+ document.getElementById('fill').style.width=Math.min(100,res.length/cap*100)+'%';
 }
 document.getElementById('run').addEventListener('click',run);
-document.getElementById('reset').addEventListener('click',()=>{counts=[];document.getElementById('metrics').innerHTML='';document.getElementById('fill').style.width='0%';});
+document.getElementById('reset').addEventListener('click',()=>{window.reservoirItems=[];document.getElementById('metrics').innerHTML='';document.getElementById('fill').style.width='0%';});
 run();
 </script></body></html>
