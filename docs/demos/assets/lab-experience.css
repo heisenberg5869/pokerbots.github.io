@@ -1,0 +1,172 @@
+/* An open, table-like layout for every standalone interactive lab. */
+html[data-lab-layout] { scroll-padding-top: 5rem; }
+html[data-lab-layout] body { overflow-x: hidden; }
+
+/* The shared labs keep their interactive widgets, while experiments become
+   chapters in one continuous workspace. */
+html[data-lab-layout="shared"] main { max-width: 1220px; padding-bottom: 5rem; }
+html[data-lab-layout="shared"] main > :is(header.hero, section.hero) {
+  position: relative;
+  min-height: min(68vh, 36rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  margin: 1rem 0 2rem;
+  padding: clamp(2rem, 6vw, 5rem);
+  border: 0;
+  border-radius: 1.3rem;
+  background: radial-gradient(circle at 80% 45%, #27684c, #123d2c 42%, #09291f 85%);
+  box-shadow: 0 2rem 4rem -3rem #071e18;
+  color: #f8f4e8;
+  isolation: isolate;
+}
+html[data-lab-layout="shared"] main > .hero::before {
+  content: "♠";
+  position: absolute;
+  z-index: 0;
+  right: -2%;
+  top: -24%;
+  color: #d6e9d612;
+  font: 28rem/1 Georgia,serif;
+  transform: rotate(-15deg);
+}
+html[data-lab-layout="shared"] main > .hero::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: min(43vw, 30rem);
+  aspect-ratio: 1;
+  right: 4%;
+  top: 50%;
+  border: 1px solid #d6e9d633;
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+html[data-lab-layout="shared"] main > .hero > * { position: relative; z-index: 1; }
+html[data-lab-layout="shared"] .hero h1,
+html[data-lab-layout="shared"] .hero .eyebrow { color: #f8f4e8; }
+html[data-lab-layout="shared"] .hero h1 { font-size: clamp(2.7rem, 6vw, 5.2rem); max-width: 17ch; }
+html[data-lab-layout="shared"] .hero .eyebrow { color: #e9c996; }
+html[data-lab-layout="shared"] .hero :is(.lede, .meta span) { color: #dceadd; }
+html[data-lab-layout="shared"] .hero .meta span { border-color: #dceadd55; background: #ffffff12; }
+html[data-lab-layout="shared"] .hero .button { color: #f8f4e8; border-color: #dceadd77; }
+html[data-lab-layout="shared"] .hero .button.primary { background: #f5ead2; border-color: #f5ead2; color: #173a2c; }
+html[data-lab-layout="shared"] main > section:not(.hero) {
+  margin: 0;
+  padding: clamp(2.2rem, 5vw, 4rem) clamp(.15rem, 2vw, 1.5rem);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-lab-layout="shared"] main > section:not(.hero):hover { border-top-color: var(--clay-d); }
+html[data-lab-layout="shared"] main > section:not(.hero) > h2 { max-width: 34ch; font-size: clamp(1.7rem, 3.2vw, 2.5rem); }
+html[data-lab-layout="shared"] main > section.break { background: linear-gradient(90deg, color-mix(in srgb,var(--clay) 8%,transparent), transparent 70%); }
+html[data-lab-layout="shared"] .m7-control-grid { gap: 0 1.5rem; }
+html[data-lab-layout="shared"] .m7-control { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding: 1rem .25rem; }
+html[data-lab-layout="shared"] .m7-proof { gap: 1.5rem; }
+html[data-lab-layout="shared"] .m7-proof article { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding: 1rem 0; }
+
+/* Foundations already has a two-column editorial layout. Make the opening
+   feel like entering a table and keep the experiment columns open. */
+html[data-lab-layout="editorial"] main { max-width: 1300px; }
+html[data-lab-layout="editorial"] main > header {
+  position: relative;
+  overflow: hidden;
+  min-height: 27rem;
+  margin: .7rem 0 1.4rem;
+  padding: clamp(2rem, 6vw, 5rem);
+  border-radius: 1.2rem;
+  background: radial-gradient(circle at 85% 50%, #267153, #113f2e 45%, #0c2c23);
+  color: #fff7e9;
+}
+html[data-lab-layout="editorial"] main > header::after { content: "♣"; position: absolute; right: 3%; top: -5%; color: #ffffff12; font: 23rem/1 Georgia,serif; pointer-events: none; }
+html[data-lab-layout="editorial"] main > header :is(h1,.eyebrow,.lede,.meta) { position: relative; z-index: 1; color: #fff7e9; }
+html[data-lab-layout="editorial"] main > header .eyebrow { color: #f6c48b; }
+html[data-lab-layout="editorial"] main > header .lede { color: #dce9dd; }
+html[data-lab-layout="editorial"] main > header .meta span { border-color: #ffffff66; }
+html[data-lab-layout="editorial"] section.exp { min-height: 24rem; }
+html[data-lab-layout="editorial"] section.exp:hover { border-top-color: var(--red); }
+
+/* The older teaching demos use large generic card containers. Open only the
+   outer experiment containers; nested results and actual playing cards stay intact. */
+html[data-lab-layout="legacy"] .legacy-lab body > main,
+html[data-lab-layout="legacy"].legacy-lab main { max-width: 1220px !important; }
+html[data-lab-layout="legacy"].legacy-lab main::before {
+  content: "♠  POKERBOTS / INTERACTIVE LAB";
+  display: block;
+  padding: 2rem 0 1rem;
+  border-top: 1px solid var(--suite-line);
+  color: var(--suite-accent);
+  font: 800 .75rem/1.4 system-ui,sans-serif;
+  letter-spacing: .15em;
+}
+html[data-lab-layout="legacy"].legacy-lab main > :is(section,.card,.out) {
+  margin: 0 !important;
+  padding: clamp(2rem, 4vw, 3.6rem) .2rem !important;
+  border: 0 !important;
+  border-top: 1px solid var(--suite-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-lab-layout="legacy"].legacy-lab main > :is(section,.card,.out):hover { border-top-color: var(--suite-accent) !important; }
+html[data-lab-layout="legacy"].legacy-lab .suite-grid { gap: 1.5rem; }
+html[data-lab-layout="legacy"].legacy-lab .suite-note { border: 0; border-top: 1px solid var(--suite-line); border-radius: 0; background: transparent; padding: 1rem 0; }
+html[data-lab-layout="legacy"].legacy-lab .suite-links { margin-bottom: 3rem; }
+
+/* Standalone labs have their own control styles. Only their page-level panels
+   lose the boxed framing. */
+html[data-lab-layout="standalone"] main { max-width: 1220px !important; }
+html[data-lab-layout="standalone"] main :is(.lede,.sub,.small,.muted) { color: var(--lab-muted) !important; }
+html[data-lab-layout="standalone"] main > header {
+  position: relative;
+  overflow: hidden;
+  margin: .6rem 0 2rem;
+  padding: clamp(2rem, 5vw, 4rem);
+  border-radius: 1.2rem;
+  background: radial-gradient(circle at 85% 50%, #286c50, #123e2f 46%, #0a291f);
+  color: #f9f3e8;
+}
+html[data-lab-layout="standalone"] main > header::after { content: "♠"; position: absolute; right: 3%; top: -20%; color: #ffffff14; font: 20rem/1 Georgia,serif; pointer-events: none; }
+html[data-lab-layout="standalone"] main > header :is(h1,.sub,.lede,.eyebrow) { position: relative; z-index: 1; color: #f9f3e8 !important; }
+html[data-lab-layout="standalone"] main > h1 {
+  position: relative;
+  overflow: hidden;
+  max-width: none;
+  margin: .6rem 0 1rem !important;
+  padding: clamp(2rem, 5vw, 4rem);
+  border-radius: 1.2rem;
+  background: radial-gradient(circle at 85% 50%, #286c50, #123e2f 46%, #0a291f);
+  color: #f9f3e8 !important;
+}
+html[data-lab-layout="standalone"] main > h1::before { color: #f6c48b; }
+html[data-lab-layout="standalone"] main > .grid:has(> section:is(.panel,.card)) { display: block; }
+html[data-lab-layout="standalone"] main > :is(section,.panel),
+html[data-lab-layout="standalone"] main > .grid > section:is(.panel,.card),
+html[data-lab-layout="standalone"] main .tab > .panel {
+  margin: 0 !important;
+  padding: clamp(2rem, 4vw, 3.4rem) .25rem !important;
+  border: 0 !important;
+  border-top: 1px solid var(--lab-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-lab-layout="standalone"] main > :is(section,.panel):hover,
+html[data-lab-layout="standalone"] main > .grid > section:is(.panel,.card):hover { border-top-color: var(--lab-accent) !important; }
+html[data-lab-layout="standalone"] main > .grid > section:is(.panel,.card).wide { grid-column: auto; }
+html[data-lab-layout="standalone"] main > .grid > section.card > .tag { float: none; display: inline-block; margin-bottom: .7rem; }
+
+@media (max-width: 760px) {
+  html[data-lab-layout="shared"] main > :is(header.hero,section.hero) { min-height: 27rem; padding: 2rem 1.4rem; }
+  html[data-lab-layout="shared"] main > .hero::after { right: -8rem; width: 18rem; }
+  html[data-lab-layout="shared"] .m7-proof { grid-template-columns: 1fr; }
+  html[data-lab-layout="editorial"] main > header { min-height: 0; padding: 2rem 1.4rem; }
+  html[data-lab-layout="standalone"] main > header { padding: 2rem 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lab-layout] * { scroll-behavior: auto !important; }
+}
